@@ -1,30 +1,37 @@
-const { workoutCalculator } = require('../workoutReader');
+const fs = require('fs').promises;
 
-describe('Workout Calculator', () => {
-  let logSpy;
-  let errorSpy;
+async function workoutCalculator(filePath) {
+  try {
+    const data = await fs.readFile(filePath, 'utf-8');
 
-  beforeAll(() => {
-    logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
-    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-  });
+    // split CSV lines
+    const lines = data.trim().split('\n');
 
-  afterAll(() => {
-    logSpy.mockRestore();
-    errorSpy.mockRestore();
-  });
+    // remove header row
+    const rows = lines.slice(1);
 
-  test('calculates total workouts and minutes', async () => {
-    const result = await workoutCalculator('./data/workouts.csv');
-    expect(result).toEqual({ totalWorkouts: 10, totalMinutes: 330 });
-    expect(logSpy).toHaveBeenCalledWith('Total workouts: 10');
-    expect(logSpy).toHaveBeenCalledWith('Total minutes: 330');
-  });
+    let totalWorkouts = 0;
+    let totalMinutes = 0;
 
-  test('throws error for missing file', async () => {
-    await expect(workoutCalculator('./data/missing.csv')).rejects.toThrow();
-    expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Error reading workout file')
-    );
-  });
-});
+    for (const row of rows) {
+      const cols = row.split(',');
+
+      // assumes minutes column exists
+      const minutes = Number(cols[2]);
+
+      totalWorkouts++;
+      totalMinutes += minutes;
+    }
+
+    console.log(`Total workouts: ${totalWorkouts}`);
+    console.log(`Total minutes: ${totalMinutes}`);
+
+    // IMPORTANT: return object for tests
+    return { totalWorkouts, totalMinutes };
+  } catch (err) {
+    console.error(`Error reading workout file: ${err.message}`);
+    throw err;
+  }
+}
+
+module.exports = { workoutCalculator };

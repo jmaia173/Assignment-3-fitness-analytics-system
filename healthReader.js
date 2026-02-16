@@ -1,30 +1,26 @@
-const { healthMetricsCounter } = require('../healthReader');
+const fs = require('fs').promises;
 
-describe('Health Metrics Counter', () => {
-  let logSpy;
-  let errorSpy;
+async function healthMetricsCounter(filePath) {
+  try {
+    // read file
+    const data = await fs.readFile(filePath, 'utf-8');
 
-  beforeAll(() => {
-    // Silence console output
-    logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
-    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-  });
+    // parse JSON
+    const json = JSON.parse(data);
 
-  afterAll(() => {
-    logSpy.mockRestore();
-    errorSpy.mockRestore();
-  });
+    // count entries
+    const total = json.length;
 
-  test('counts total health entries correctly', async () => {
-    const total = await healthMetricsCounter('./data/health.json');
-    expect(total).toBe(8);
-    expect(logSpy).toHaveBeenCalledWith('Total health entries: 8');
-  });
+    console.log(`Total health entries: ${total}`);
 
-  test('throws error for missing file', async () => {
-    await expect(healthMetricsCounter('./data/missing.json')).rejects.toThrow();
-    expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Error reading health data')
-    );
-  });
-});
+    
+
+    // IMPORTANT: return value for tests
+    return total;
+  } catch (err) {
+    console.error(`Error reading health data: ${err.message}`);
+    throw err;
+  }
+}
+
+module.exports = { healthMetricsCounter };
